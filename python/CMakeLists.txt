@@ -5,10 +5,15 @@ find_package(
   COMPONENTS Interpreter Development
   REQUIRED)
 
-include(Conda)
-add_conda_to_prefix()
+find_package(pybind11 QUIET)
+if(NOT pybind11_FOUND)
+  FetchContent_Declare(
+    pybind11
+    GIT_REPOSITORY https://github.com/pybind/pybind11
+    GIT_TAG v3.0.4)
 
-find_package(pybind11 CONFIG REQUIRED)
+  FetchContent_MakeAvailable(pybind11)
+endif()
 
 pybind11_add_module(pypmt pypmt.cpp)
 set_target_properties(pypmt PROPERTIES OUTPUT_NAME "pmt")
