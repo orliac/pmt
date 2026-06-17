@@ -73,6 +73,7 @@ class PMT {
   volatile bool thread_started_ = false;
   volatile bool thread_stop_ = false;
   mutable std::mutex thread_mutex_;
+  mutable std::mutex state_mutex_;
 
   void StartThread();
   void StopThread();

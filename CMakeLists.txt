@@ -48,6 +48,7 @@ option(PMT_BUILD_AMDSMI "" OFF)
 option(PMT_BUILD_TEGRA "" OFF)
 option(PMT_BUILD_XILINX "" OFF)
 option(PMT_BUILD_NVIDIA "" OFF)
+option(PMT_BUILD_IPMI "" OFF)
 option(PMT_BUILD_BINARY "" OFF)
 
 include(FetchContent)
@@ -112,7 +113,8 @@ set(PMT_COMPONENTS
     likwid
     nvidia
     powersensor2
-    powersensor3)
+    powersensor3
+    ipmi)
 
 foreach(component ${PMT_COMPONENTS})
   string(TOUPPER ${component} COMPONENT_UPPERCASE)

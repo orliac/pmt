@@ -12,6 +12,7 @@
 #cmakedefine PMT_BUILD_LIKWID
 #cmakedefine PMT_BUILD_CRAY
 #cmakedefine PMT_BUILD_NVIDIA
+#cmakedefine PMT_BUILD_IPMI
 
 #include <pmt/Dummy.h>
 #if defined(PMT_BUILD_POWERSENSOR2)
@@ -46,6 +47,9 @@
 #endif
 #if defined(PMT_BUILD_NVIDIA)
 #include <pmt/NVIDIA.h>
+#endif
+#if defined(PMT_BUILD_IPMI)
+#include <pmt/IPMI.h>
 #endif
 
 #endif

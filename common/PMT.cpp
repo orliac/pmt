@@ -71,8 +71,9 @@ void PMT::StartThread() {
   thread_mutex_.lock();
 
   thread_ = std::thread([&] {
+    State state_initial;
     try {
-      state_latest_ = GetState();
+      state_initial = GetState();
     } catch (const pmt::Exception &e) {
 #if defined(DEBUG)
       std::cerr << "GetState(): " << e.what() << std::endl;
@@ -80,8 +81,18 @@ void PMT::StartThread() {
       throw pmt::Exception("Could not read initial state.");
     }
 
+    {
+      std::lock_guard<std::mutex> state_lock(state_mutex_);
+      state_latest_ = std::move(state_initial);
+    }
+
     if (dump_file_) {
       DumpHeader(state_latest_);
+    }
+
+    if (!thread_started_) {
+      thread_started_ = true;
+      thread_mutex_.unlock();
     }
 
     while (!thread_stop_) {
@@ -98,6 +109,7 @@ void PMT::StartThread() {
         continue;
       }
 
+      std::lock_guard<std::mutex> state_lock(state_mutex_);
       if (dump_file_ &&
           (1e3 * seconds(state_latest_, state)) > GetDumpInterval()) {
         Dump(state);
@@ -118,11 +130,6 @@ void PMT::StartThread() {
       }
 
       state_latest_ = state;
-
-      if (!thread_started_) {
-        thread_mutex_.unlock();
-        thread_started_ = true;
-      }
     }
   });
 }
@@ -198,11 +205,18 @@ State PMT::Read() {
       }
     } while (!thread_mutex_.try_lock());
 
-    state_returned_ = state_latest_;
-    return state_latest_;
+    {
+      std::lock_guard<std::mutex> state_lock(state_mutex_);
+      state_returned_ = state_latest_;
+      return state_latest_;
+    }
   }
 
-  State state = state_latest_;
+  State state;
+  {
+    std::lock_guard<std::mutex> state_lock(state_mutex_);
+    state = state_latest_;
+  }
   if (seconds(state_returned_, state) <= 0) {
     state = state_returned_;
     state.timestamp_ = GetTime();
@@ -257,6 +271,11 @@ std::unique_ptr<PMT> Create(const std::string &name,
 #if defined(PMT_BUILD_ROCM)
     if (name == rocm::ROCM::name) {
       return rocm::ROCM::Create();
+    }
+#endif
+#if defined(PMT_BUILD_IPMI)
+    if (name == ipmi::IPMI::name) {
+      return ipmi::IPMI::Create();
     }
 #endif
   } else if (isNumber(argument)) {
