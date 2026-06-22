@@ -6,9 +6,10 @@ find_package(OpenMP REQUIRED)
 FetchContent_Declare(
   powersensor2
   GIT_REPOSITORY https://git.astron.nl/RD/PowerSensor2
-  GIT_TAG v3.0)
+  GIT_TAG v3.0
+  SOURCE_SUBDIR "none")
 
-FetchContent_Populate(powersensor2)
+FetchContent_MakeAvailable(powersensor2)
 
 set(POWERSENSOR2_SOURCE "${powersensor2_SOURCE_DIR}/PowerSensor.cc")
 

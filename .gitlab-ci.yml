@@ -44,15 +44,13 @@ test-das6:
   tags:
     - das6-gpu
   before_script:
-    - module load spack/20250403
-    - module av
+    - module load spack
     - module load python
     - module load py-pybind11
     - module load cuda
-    - module list
   script:
     - cmake -S . -B build ${CMAKE_OPTIONS} -DPMT_BUILD_NVML=ON -DPMT_BUILD_BINARY=ON -DPMT_BUILD_TESTING=ON
-    - make -C build
+    - make -C build -j
     - CTEST_OUTPUT_ON_FAILURE=1 make -C build test
     - $(pwd)/build/bin/PMT --name rapl -- sleep 3
     - $(pwd)/build/bin/PMT --name nvml -- sleep 3
@@ -63,7 +61,7 @@ test-das6-integration:
   tags:
     - das6-gpu
   before_script:
-    - module load spack/20250403
+    - module load spack
     - module load cuda
     - cmake -S example -B build -DPMT_BUILD_NVML=ON -DPMT_GIT_REVISION=${CI_COMMIT_SHA}
     - make -C build

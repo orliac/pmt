@@ -6,9 +6,10 @@ find_package(OpenMP REQUIRED)
 FetchContent_Declare(
   powersensor3
   GIT_REPOSITORY https://github.com/nlesc-recruit/PowerSensor3
-  GIT_TAG v1.5.0)
+  GIT_TAG v1.5.0
+  SOURCE_SUBDIR "none")
 
-FetchContent_Populate(powersensor3)
+FetchContent_MakeAvailable(powersensor3)
 
 set(POWERSENSOR3_ROOT_SRC_DIR "${powersensor3_SOURCE_DIR}/host/src")
 set(POWERSENSOR3_ROOT_INC_DIR "${powersensor3_SOURCE_DIR}/host/include")
