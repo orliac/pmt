@@ -32,6 +32,7 @@ std::size_t RaplCounter::Read() {
   const std::size_t energy_uj = std::atol(line.c_str());
   energy_uj_offset_ +=
       energy_uj < energy_uj_previous_ ? max_energy_range_uj_ : 0;
+  energy_uj_previous_ = energy_uj;
   return energy_uj_offset_ + energy_uj - energy_uj_first_;
 }
 
