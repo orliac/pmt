@@ -68,8 +68,6 @@ unsigned int PMT::GetDumpInterval() {
 }
 
 void PMT::StartThread() {
-  thread_mutex_.lock();
-
   thread_ = std::thread([&] {
     State state_initial;
     try {
@@ -90,10 +88,11 @@ void PMT::StartThread() {
       DumpHeader(state_latest_);
     }
 
-    if (!thread_started_) {
+    {
+      std::lock_guard<std::mutex> lock(thread_mutex_);
       thread_started_ = true;
-      thread_mutex_.unlock();
     }
+    thread_ready_cv_.notify_all();
 
     while (!thread_stop_) {
       std::this_thread::sleep_for(
@@ -195,15 +194,17 @@ State PMT::Read() {
   if (!thread_started_) {
     StartThread();
 
-    unsigned int retries = 0;
-
-    do {
-      std::this_thread::sleep_for(
-          std::chrono::milliseconds(measurement_interval * (retries + 1)));
-      if (retries++ > kNrRetriesInitialization) {
+    {
+      std::unique_lock<std::mutex> lock(thread_mutex_);
+      const bool started = thread_ready_cv_.wait_for(
+          lock,
+          std::chrono::milliseconds(measurement_interval *
+                                     (kNrRetriesInitialization + 1)),
+          [this] { return thread_started_.load(); });
+      if (!started) {
         throw pmt::Exception("Measurement thread failed to start");
       }
-    } while (!thread_mutex_.try_lock());
+    }
 
     {
       std::lock_guard<std::mutex> state_lock(state_mutex_);

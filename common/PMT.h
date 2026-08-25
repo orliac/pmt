@@ -1,6 +1,8 @@
 #ifndef PMT_PMT_H_
 #define PMT_PMT_H_
 
+#include <atomic>
+#include <condition_variable>
 #include <fstream>
 #include <memory>
 #include <mutex>
@@ -64,15 +66,19 @@ class PMT {
 
  private:
   // Wait up to this number of measurement intervals for the backend to
-  // initialize, which it signals by unlocking the thread_mutex_.
+  // initialize, which it signals via thread_ready_cv_.
   static constexpr int kNrRetriesInitialization = 10;
 
   // This thread continuously calls GetState to update state_latest_. It is
   // started automatically upon the first Read() call.
   std::thread thread_;
-  volatile bool thread_started_ = false;
-  volatile bool thread_stop_ = false;
+  std::atomic<bool> thread_started_{false};
+  std::atomic<bool> thread_stop_{false};
+  // Guards thread_started_ for thread_ready_cv_; a plain std::mutex cannot
+  // be locked on one thread and unlocked on another (undefined behavior),
+  // so thread readiness is signaled via condition variable instead.
   mutable std::mutex thread_mutex_;
+  std::condition_variable thread_ready_cv_;
   mutable std::mutex state_mutex_;
 
   void StartThread();
