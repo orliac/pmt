@@ -195,11 +195,22 @@ State PMT::Read() {
     StartThread();
 
     {
+      // measurement_interval defaults to 1ms, so measurement_interval *
+      // (kNrRetriesInitialization + 1) alone can be as little as 11ms --
+      // far too tight a budget for the OS to schedule and start a brand
+      // new thread under any real load (observed failing in practice once
+      // concurrent I/O threads were competing for CPU time at startup).
+      // Thread startup is a one-off, scheduling-dependent event unrelated
+      // to how frequently the thread samples once running, so give it a
+      // floor independent of measurement_interval.
+      constexpr int kMinThreadStartupTimeoutMs = 1000;
+      const int timeout_ms = std::max(
+          measurement_interval * (kNrRetriesInitialization + 1),
+          kMinThreadStartupTimeoutMs);
       std::unique_lock<std::mutex> lock(thread_mutex_);
       const bool started = thread_ready_cv_.wait_for(
           lock,
-          std::chrono::milliseconds(measurement_interval *
-                                     (kNrRetriesInitialization + 1)),
+          std::chrono::milliseconds(timeout_ms),
           [this] { return thread_started_.load(); });
       if (!started) {
         throw pmt::Exception("Measurement thread failed to start");
